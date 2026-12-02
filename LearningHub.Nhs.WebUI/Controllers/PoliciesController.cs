@@ -108,7 +108,7 @@
         /// </summary>
         /// <returns>The <see cref="IActionResult"/>.</returns>
         [Route("/policies/ai-in-digital-learning-statement")]
-        public IActionResult AIDigitalLearningStatement()
+        public IActionResult AIInDigitalLearningStatement()
         {
             return this.View();
         }

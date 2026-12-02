@@ -104,11 +104,11 @@
         }
 
         /// <summary>
-        /// AI-generated images statement.
+        /// AI in digital learning statement.
         /// </summary>
         /// <returns>The <see cref="IActionResult"/>.</returns>
-        [Route("/policies/ai-generated-images-statement")]
-        public IActionResult AIGeneratedImagesStatement()
+        [Route("/policies/ai-in-digital-learning-statement")]
+        public IActionResult AIDigitalLearningStatement()
         {
             return this.View();
         }

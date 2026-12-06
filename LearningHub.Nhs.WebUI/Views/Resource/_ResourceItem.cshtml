@@ -1,4 +1,4 @@
-﻿@model ResourceIndexViewModel
+@model ResourceIndexViewModel
 @using LearningHub.Nhs.Models.Enums
 @using LearningHub.Nhs.WebUI.Helpers
 @using LearningHub.Nhs.WebUI.Models
@@ -193,7 +193,8 @@
                             <div id="resourcecontainer">
                                 <router-view user-authenticated="@ViewBag.UserAuthenticated"
                                              :media-activity-playing-event-interval-seconds="@ViewBag.MediaActivityPlayingEventIntervalSeconds"
-                                             :keep-user-session-alive-interval-seconds="@ViewBag.KeepUserSessionAliveIntervalSeconds" />
+                                             :keep-user-session-alive-interval-seconds="@ViewBag.KeepUserSessionAliveIntervalSeconds"
+                                             :use-trace-window="@((ViewBag.UseTraceWindow ?? false).ToString().ToLower())" />
                             </div>
                         <div id="resourcePg"></div>
                     }

@@ -343,11 +343,13 @@
             </div>
 
             <div class="nhsuk-grid-column-three-quarters">
-                <div class="nhsuk-u-reading-width nhsuk-u-font-size-19">
+                <div class="nhsuk-u-font-size-19">
                     @if (resource.Id > 0 && !resource.Catalogue.Hidden && !(resource.VersionStatusEnum == VersionStatusEnum.Unpublished && !resource.DisplayForContributor))
                     {
                         <partial name="_ResourceItem" model="Model" />
-                        <partial name="_ResourceInformation" model="Model" />
+                        <div class="nhsuk-u-reading-width">
+                            <partial name="_ResourceInformation" model="Model" />
+                        </div>
                     }
                 </div>
             </div>

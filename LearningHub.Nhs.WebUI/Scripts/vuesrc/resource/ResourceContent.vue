@@ -64,6 +64,9 @@
                                 <p>This resource will launch in a new window</p>
                             </div>
                         </div>
+                        <ScormPlayer v-if="scormLaunchUrl"
+                                     :resource-reference-id="Number($route.params.resId)"
+                                     :content-url="scormLaunchUrl" />
                     </div>
                 </div>
             </div>
@@ -95,6 +98,7 @@
     import { commonlib } from '../common';
     import { activityRecorder } from '../activity';
     import CaseOrAssessmentResource from './CaseOrAssessmentResource.vue';
+    import ScormPlayer from './ScormPlayer.vue';
     import { assessmentResourceHelper } from './helpers/assessmentResourceHelper';
     import { AssessmentProgressModel } from '../models/mylearning/assessmentProgressModel';
     import { getQueryParam } from './helpers/getQueryParam';
@@ -108,6 +112,7 @@
     export default Vue.extend({
         components: {
             CaseOrAssessmentResource,
+            ScormPlayer,
         },
         props: {
             userAuthenticated: Boolean,
@@ -170,6 +175,13 @@
             },
             isVideoReadyToShow(): boolean {
                 return true;// this.azureMediaServicesAuthToken;
+            },
+            scormLaunchUrl(): string {
+                const scormDetails: any = this.resourceItem && this.resourceItem.scormDetails;
+                if (scormDetails && scormDetails.contentFilePath && scormDetails.scormManifest && scormDetails.scormManifest.manifestUrl) {
+                    return `/ScormContent/${scormDetails.contentFilePath}/${scormDetails.scormManifest.manifestUrl}`;
+                }
+                return '';
             }
         },
         async created(): Promise<void> {
@@ -222,7 +234,7 @@
                     this.$set(this.scormContentDetailsModel, 'esrLinkType', response.esrLinkType);
                     this.$set(this.scormContentDetailsModel, 'contentFilePath', response.contentFilePath);
                     this.$set(this.scormContentDetailsModel, 'externalReference', response.externalReference);
-                    this.$set(this.scormContentDetailsModel, 'manifestUrl', response.manifestUrl);
+                    this.$set(this.scormContentDetailsModel, 'manifestUrl', response.manifestUrl || (response as any).defaultUrl);
                     this.$set(this.scormContentDetailsModel, 'hostedContentUrl', response.hostedContentUrl);
                     this.$set(this.scormContentDetailsModel, 'isOwnerOrEditor', response.isOwnerOrEditor);
                 });

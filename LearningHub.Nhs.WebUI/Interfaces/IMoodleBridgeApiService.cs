@@ -34,6 +34,13 @@
         Task<IDictionary<string, string>> GetMoodleInstanceBaseUrlsAsync();
 
         /// <summary>
+        /// Gets the search source for the Moodle instance that allows the given access level.
+        /// </summary>
+        /// <param name="userAccessRole">The user access role (general or full).</param>
+        /// <returns>The matching instance short name, or null when none matches.</returns>
+        Task<IEnumerable<string>> GetSourceUsingAccessLevel(string userAccessRole);
+
+        /// <summary>
         /// Gets a Moodle course URL for the supplied Moodle instance source.
         /// </summary>
         /// <param name="sourceOrBaseUrl">The Moodle instance source identifier or resolved base URL.</param>

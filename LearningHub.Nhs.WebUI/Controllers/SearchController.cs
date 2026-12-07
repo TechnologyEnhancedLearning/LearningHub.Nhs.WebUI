@@ -676,7 +676,7 @@ namespace LearningHub.Nhs.WebUI.Controllers
             }
 
             // Fetch and cache for this user (cache for 1 hour with sliding expiration)
-            var sourceFilter = await this.ConfigureSearchSourceFilterAsync();
+            var sourceFilter = await this.ConfigureSearchSourceByAccessLevelAsync();
             var sourceFilterList = sourceFilter.ToList();
 
             await this.cacheService.SetAsync(cacheKey, sourceFilterList, expiryInMinutes: 60, slidingExpiration: true);
@@ -694,6 +694,20 @@ namespace LearningHub.Nhs.WebUI.Controllers
             var sourceFilter = moodleInstanceBaseUrls.Select(kvp => kvp.Key.ToString()).Concat(new[] { "lh" }).ToList();
 
             // var sourceFilter = this.MoodleInstanceUserIds.MoodleInstanceUserIds.Select(kvp => kvp.Key.ToString()).Concat(new[] { "lh" }).ToList();
+            return sourceFilter;
+        }
+
+        /// <summary>
+        /// Gets the search source filter by joining Moodle instance user IDs with "lh".
+        /// </summary>
+        /// <returns>Collection of source filter values.</returns>
+        private async Task<IEnumerable<string>> ConfigureSearchSourceByAccessLevelAsync()
+        {
+            var userAccessRole = this.User.IsInRole("BasicUser") ? "general" : "full";
+            var instanceConfig = await this.moodleBridgeSearchApiService.GetSourceUsingAccessLevel(userAccessRole).ConfigureAwait(false);
+
+            var sourceFilter = instanceConfig.Concat(new[] { "lh" }).ToList();
+
             return sourceFilter;
         }
     }

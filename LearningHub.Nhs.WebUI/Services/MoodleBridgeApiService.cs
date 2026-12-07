@@ -23,6 +23,7 @@
     public class MoodleBridgeApiService : IMoodleBridgeApiService
     {
         private const string MoodleBridgeConfigurationRoute = "MoodleBridge/Configuration";
+        private const string MoodleBridgeGetAllMoodleInstanceConfigsRoute = "MoodleBridge/GetAllMoodleInstanceConfigs";
 
         private readonly IOpenApiHttpClient openApiHttpClient;
         private readonly IMoodleApiService moodleApiService;
@@ -158,6 +159,49 @@
             }
 
             return this.moodleApiService.GetCourseUrl(courseId, baseUrl);
+        }
+
+        /// <summary>
+        /// Gets the search source for the Moodle instance that allows the given access level.
+        /// </summary>
+        /// <param name="userAccessRole">The user access role (general or full).</param>
+        /// <returns>The matching instance short name, or null when none matches.</returns>
+        public async Task<IEnumerable<string>> GetSourceUsingAccessLevel(string userAccessRole)
+        {
+            try
+            {
+                var moodleInstanceConfigs = await this.GetApiResponse<MoodleConfigurationResponseModel>(MoodleBridgeGetAllMoodleInstanceConfigsRoute).ConfigureAwait(false);
+                var instanceConfig = moodleInstanceConfigs?.Configurations?
+    .Where(x =>
+        !string.IsNullOrWhiteSpace(x.BaseUrl) &&
+        !string.IsNullOrWhiteSpace(x.ShortName) &&
+        x.AllowedAccessLevels?.Contains(userAccessRole, StringComparer.OrdinalIgnoreCase) == true);
+
+                return instanceConfig?.Select(x => x.ShortName);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        private async Task<T> GetApiResponse<T>(string endpoint)
+        {
+            var client = await this.openApiHttpClient.GetClientAsync()
+                .ConfigureAwait(false);
+
+            using var response = await client.GetAsync(endpoint)
+                .ConfigureAwait(false);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return default;
+            }
+
+            var result = await response.Content.ReadAsStringAsync()
+                .ConfigureAwait(false);
+
+            return JsonConvert.DeserializeObject<T>(result);
         }
 
         private async Task EnsureMoodleInstanceBaseUrlsLoadedAsync()

@@ -11,6 +11,13 @@
 
 <script lang="ts">
     import Vue from 'vue';
+    import { ScormApiModel } from '../models/learningsessions/scormApiModel';
+
+    declare global {
+        interface Window {
+            API?: ScormApiModel;
+        }
+    }
 
     export default Vue.extend({
         name: 'ScormPlayer',
@@ -22,6 +29,19 @@
             contentUrl: {
                 type: String,
                 required: true,
+            },
+        },
+        created() {
+            window.API = new ScormApiModel(this.resourceReferenceId);
+        },
+        beforeDestroy() {
+            this.cleanupScormApi();
+        },
+        methods: {
+            cleanupScormApi() {
+                if (window.API) {
+                    delete window.API;
+                }
             },
         },
     });

@@ -1,5 +1,7 @@
 <template>
-    <div class="scorm-player-container">
+    <div ref="scormPlayerContainer"
+         class="scorm-player-container"
+         :class="{ 'scorm-player-container--fullscreen': isFullScreen }">
         <div class="scorm-player-toolbar">
             <div class="scorm-player-toolbar__left">
                 <Button color="grey"
@@ -15,6 +17,11 @@
                    @click.prevent="launchTraceWindow">
                     Launch Trace
                 </a>
+                <Button color="grey"
+                        :disabled="isClosing"
+                        @click="toggleFullScreen">
+                    {{ isFullScreen ? 'Exit Full Screen' : 'Full Screen' }}
+                </Button>
             </div>
         </div>
         <div class="scorm-player-viewer">
@@ -41,6 +48,12 @@
     import Button from '../globalcomponents/Button.vue';
     import { userData } from '../data/user';
     import { ScormApiModel } from '../models/learningsessions/scormApiModel';
+    import {
+        addListenerToDocument,
+        requestFullscreen,
+        exitFullscreen,
+        isNotFullscreenMode,
+    } from '../helpers/fullScreenListenerHelper';
 
     declare global {
         interface Window {
@@ -75,6 +88,7 @@
             return {
                 isClosing: false,
                 isDestroyed: false,
+                isFullScreen: false,
                 closeFallbackTimer: null as number | null,
                 keepAliveTimer: null as number | null,
             };
@@ -83,6 +97,12 @@
             window.API = new ScormApiModel(this.resourceReferenceId);
         },
         async mounted() {
+            const fullscreenChangeEventListener = (_element: string) => () => {
+                if (!this.isDestroyed) {
+                    this.isFullScreen = !isNotFullscreenMode();
+                }
+            };
+            addListenerToDocument(fullscreenChangeEventListener);
             await this.startKeepUserSessionAlive();
         },
         beforeDestroy() {
@@ -133,6 +153,10 @@
                 this.isClosing = true;
                 this.stopKeepUserSessionAlive();
 
+                if (!isNotFullscreenMode()) {
+                    exitFullscreen().catch(() => { });
+                }
+
                 const finalizeClose = () => {
                     this.cleanupScormApi();
                     this.$emit('close');
@@ -169,6 +193,16 @@
                     'resizable=no,status=no,location=no,toolbar=no,menubar=no,fullscreen=no,scrollbars=no,dependent=no,width=1024,height=768'
                 );
             },
+            async toggleFullScreen() {
+                if (isNotFullscreenMode()) {
+                    const container = this.$refs.scormPlayerContainer as HTMLElement | undefined;
+                    if (container) {
+                        await requestFullscreen(container);
+                    }
+                } else {
+                    await exitFullscreen();
+                }
+            },
         },
     });
 </script>
@@ -182,6 +216,18 @@
         width: 100%;
         border: 1px solid $nhsuk-grey-light;
         background-color: $nhsuk-white;
+
+        &.scorm-player-container--fullscreen {
+            width: 100vw;
+            height: 100vh;
+            border: none;
+
+            .scorm-player-viewer {
+                flex: 1 1 auto;
+                height: auto;
+                min-height: 0;
+            }
+        }
     }
 
     .scorm-player-toolbar {

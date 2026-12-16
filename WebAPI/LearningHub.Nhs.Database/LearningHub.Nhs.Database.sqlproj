@@ -210,6 +210,7 @@
     <None Include="Scripts\LH Database Scripts\Move CC resource to a custom catalogue.sql" />
     <None Include="Scripts\Pre-Deploy\Scripts\TD-6159-turn-off-cdc.sql" />
     <None Include="Scripts\Post-Deploy\Scripts\TD-6159-turn-on-cdc.sql" />
+    <None Include="Scripts\Pre-Deploy\Scripts\TD-7532-update-templateID.sql" />
   </ItemGroup>
   <ItemGroup>
     <RefactorLog Include="LearningHub.Nhs.Database.refactorlog" />

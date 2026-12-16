@@ -1,31 +1,33 @@
-﻿using LearningHub.Nhs.OpenApi.Models.Configuration;
+﻿using AutoMapper;
+using LearningHub.Nhs.Models.Common;
+using LearningHub.Nhs.Models.Databricks;
+using LearningHub.Nhs.Models.Email;
+using LearningHub.Nhs.Models.Email.Models;
+using LearningHub.Nhs.Models.Entities;
+using LearningHub.Nhs.Models.Entities.DatabricksReport;
+using LearningHub.Nhs.Models.Entities.Reporting;
+using LearningHub.Nhs.Models.Enums;
+using LearningHub.Nhs.Models.GovNotifyMessaging;
+using LearningHub.Nhs.Models.Moodle;
+using LearningHub.Nhs.OpenApi.Models.Configuration;
+using LearningHub.Nhs.OpenApi.Models.ViewModels;
+using LearningHub.Nhs.OpenApi.Repositories.Interface.Repositories;
+using LearningHub.Nhs.OpenApi.Services.Helpers;
 using LearningHub.Nhs.OpenApi.Services.HttpClients;
 using LearningHub.Nhs.OpenApi.Services.Interface.Services;
+using LearningHub.Nhs.OpenApi.Services.Interface.Services.Messaging;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Configuration;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
-using System.Threading.Tasks;
-using LearningHub.Nhs.Models.Databricks;
-using System.Linq;
-using LearningHub.Nhs.OpenApi.Repositories.Interface.Repositories;
-using LearningHub.Nhs.Models.Entities.DatabricksReport;
-using AutoMapper;
-using LearningHub.Nhs.Models.Common;
-using Microsoft.EntityFrameworkCore;
-using LearningHub.Nhs.OpenApi.Models.ViewModels;
-using LearningHub.Nhs.Models.Enums;
 using System.Text.Json;
-using LearningHub.Nhs.Models.Entities;
-using LearningHub.Nhs.OpenApi.Services.Interface.Services.Messaging;
-using LearningHub.Nhs.Models.Email.Models;
-using LearningHub.Nhs.Models.Email;
-using LearningHub.Nhs.OpenApi.Services.Helpers;
-using System.Configuration;
-using LearningHub.Nhs.Models.Moodle;
+using System.Threading.Tasks;
 
 namespace LearningHub.Nhs.OpenApi.Services.Services
 {
@@ -45,6 +47,8 @@ namespace LearningHub.Nhs.OpenApi.Services.Services
         private readonly IUserNotificationService userNotificationService;
         private readonly IMoodleBridgeApiService moodleBridgeApiService;
         private readonly IUserProfileService userProfileService;
+        private readonly IGovMessageService govMessageService;
+        private readonly IEmailTemplateService emailTemplateService;
         private readonly IMapper mapper;
 
         /// <summary>
@@ -61,7 +65,9 @@ namespace LearningHub.Nhs.OpenApi.Services.Services
         /// <param name="moodleBridgeApiService">moodleBridgeApiService</param>
         /// <param name="emailSenderService">emailSenderService.</param>
         /// <param name="userProfileService">userProfileService.</param>
-        public DatabricksService(IOptions<DatabricksConfig> databricksConfig, IOptions<LearningHubConfig> learningHubConfig, IReportHistoryRepository reportHistoryRepository, IMapper mapper, IQueueCommunicatorService queueCommunicatorService, ICachingService cachingService, INotificationService notificationService, IUserNotificationService userNotificationService, IMoodleBridgeApiService moodleBridgeApiService, IEmailSenderService emailSenderService, IUserProfileService userProfileService)
+        /// <param name="govMessageService">govMessageService</param>
+        /// <param name="emailTemplateService">emailTemplateService</param>
+        public DatabricksService(IOptions<DatabricksConfig> databricksConfig, IOptions<LearningHubConfig> learningHubConfig, IReportHistoryRepository reportHistoryRepository, IMapper mapper, IQueueCommunicatorService queueCommunicatorService, ICachingService cachingService, INotificationService notificationService, IUserNotificationService userNotificationService, IMoodleBridgeApiService moodleBridgeApiService, IEmailSenderService emailSenderService, IUserProfileService userProfileService, IGovMessageService govMessageService, IEmailTemplateService emailTemplateService)
         {
             this.databricksConfig = databricksConfig;
             this.learningHubConfig = learningHubConfig;
@@ -74,6 +80,8 @@ namespace LearningHub.Nhs.OpenApi.Services.Services
             this.moodleBridgeApiService = moodleBridgeApiService;
             this.emailSenderService = emailSenderService;
             this.userProfileService = userProfileService;
+            this.govMessageService = govMessageService;
+            this.emailTemplateService = emailTemplateService;
         }
 
         /// <inheritdoc/>
@@ -438,17 +446,35 @@ namespace LearningHub.Nhs.OpenApi.Services.Services
                         await this.userNotificationService.CreateAsync(userId, new UserNotification { UserId = reportHistory.CreateUserId, NotificationId = notificationId });
                     }
                     var user = await this.userProfileService.GetByIdAsync(reportHistory.CreateUserId);
-                    var emailModel = new SendEmailModel<ReportSucessEmailModel>(
-                    new ReportSucessEmailModel
-                    {
-                        UserFirstName = user.FirstName,
-                        ReportName = "Course progress",
-                        ReportTitle = firstCourse,
-                        ReportUrl = $"{this.learningHubConfig.Value.BaseUrl.TrimEnd('/')}/{this.learningHubConfig.Value.ReportUrl.TrimStart('/')}"
-                    });
-                    emailModel.EmailAddress = user.EmailAddress;
+                    //var emailModel = new SendEmailModel<ReportSucessEmailModel>(
+                    //new ReportSucessEmailModel
+                    //{
+                    //    UserFirstName = user.FirstName,
+                    //    ReportName = "Course progress",
+                    //    ReportTitle = firstCourse,
+                    //    ReportUrl = $"{this.learningHubConfig.Value.BaseUrl.TrimEnd('/')}/{this.learningHubConfig.Value.ReportUrl.TrimStart('/')}"
+                    //});
+                    //emailModel.EmailAddress = user.EmailAddress;
 
-                    await this.emailSenderService.SendReportProcessedEmail(userId, emailModel);
+                    //await this.emailSenderService.SendReportProcessedEmail(userId, emailModel);
+                    //
+                    var emailTemplate = this.emailTemplateService.GetEmailTemplateById((int)EmailTemplates.ReportProcessed);
+
+                    var personalisation = new Dictionary<string, dynamic>();
+                    personalisation["name"] = user.FirstName;
+                    personalisation["report name"] = $"Course progress report for {firstCourse}";
+
+                    var emailRequest = new EmailRequest
+                    {
+                        Recipient = user.EmailAddress,
+                        TemplateId = emailTemplate.TemplateId,
+                        Personalisation = personalisation,
+                    };
+
+                    await this.govMessageService.SendEmailAsync(emailRequest);
+
+
+
                 }
                 catch { }
 

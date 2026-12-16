@@ -1,0 +1,1 @@
+﻿  update messaging.EmailTemplate set TemplateId='f70f907a-a643-415f-9772-ee5f7c3c9743' where Title='ReportProcessed'

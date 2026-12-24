@@ -56,17 +56,19 @@
 
                     <!-- Scorm -->
                     <div v-if="hasScormAccess">
-                        <div class="nhsuk-card nhsuk-bg-light-blue">
+                        <div v-if="!isScormPlaying" class="nhsuk-card nhsuk-bg-light-blue">
                             <div class="nhsuk-card__content">
                                 <button class="nhsuk-button" @click="launchScorm()">
                                     Play elearning resource
                                 </button>
-                                <p>This resource will launch in a new window</p>
                             </div>
                         </div>
-                        <ScormPlayer v-if="scormLaunchUrl"
+                        <ScormPlayer v-else
                                      :resource-reference-id="Number($route.params.resId)"
-                                     :content-url="scormLaunchUrl" />
+                                     :content-url="scormLaunchUrl"
+                                     :keep-user-session-alive-interval-ms="keepUserSessionAliveIntervalSeconds"
+                                     :use-trace-window="useTraceWindow"
+                                     @close="onScormClosed" />
                     </div>
                 </div>
             </div>
@@ -118,11 +120,13 @@
             userAuthenticated: Boolean,
             mediaActivityPlayingEventIntervalSeconds: Number,
             keepUserSessionAliveIntervalSeconds: Number,
+            useTraceWindow: Boolean,
         },
         data(): any {
             return {
                 resourceItem: new ResourceItemModel(),
                 resourceLoaded: false,
+                isScormPlaying: false,
                 ResourceType: ResourceType,
                 ResourceAccessibility: ResourceAccessibility,
                 launchedResourceActivityId: 0,
@@ -732,27 +736,24 @@
                 return '{"protectionInfo": [{"type": "AES", "authenticationToken":"Bearer=' + token + '"}], "streamingFormats":["SMOOTH","DASH"]}';
             },
             async launchScorm() {
-                var targetWin;
-                var targetWinName = "lhContent" + this.resourceItem.resourceId;
-                var activeContent = await userData.getActiveContent();
+                const activeContent = await userData.getActiveContent();
 
                 if (activeContent.filter(ac => ac.resourceId === this.resourceItem.resourceId).length > 0) {
-                    targetWin = window.open("", targetWinName, "location=0,menubar=0,resizable=0,width=" + this.resourceItem.scormDetails.popupWidth + ",height=" + this.resourceItem.scormDetails.popupHeight);
-                    if (targetWin.location.href == "about:blank") {
-                        targetWin.close();
-                        alert('Error: This Scorm content is already active!\r\nIf you cannot find the active content window, then please clear this message, log out of the Hub and log back in to Play this session.')
-                    }
-                    else {
-                        targetWin.focus();
-                    }
+                    alert('Error: This Scorm content is already active!\r\nIf you cannot find the active content window, then please clear this message, log out of the Hub and log back in to Play this session.');
                 }
                 else if (activeContent.length > 0) {
                     alert('Error: You already have active Scorm content!\r\nIf you cannot find the active content window, then please clear this message, log out of the Learning Hub and log back in to Play this session.');
                 }
-                else {
-                    targetWin = window.open("/LearningSessions/Scorm/" + this.$route.params.resId, targetWinName, "location=0,menubar=0,resizable=0,width=" + this.resourceItem.scormDetails.popupWidth + ",height=" + this.resourceItem.scormDetails.popupHeight);
-                    targetWin.focus();
+                else if (!this.scormLaunchUrl) {
+                    alert('Unable to launch SCORM content.');
                 }
+                else {
+                    this.isScormPlaying = true;
+                }
+            },
+            async onScormClosed() {
+                this.isScormPlaying = false;
+                await this.checkUserCertificateAvailability();
             },
             async checkUserCertificateAvailability() {
                 if (this.initialCertificateStatus == null) {

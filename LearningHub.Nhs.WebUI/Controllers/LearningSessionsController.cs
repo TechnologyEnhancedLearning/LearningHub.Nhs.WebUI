@@ -1,4 +1,4 @@
-﻿namespace LearningHub.Nhs.WebUI.Controllers
+namespace LearningHub.Nhs.WebUI.Controllers
 {
     using System;
     using System.Diagnostics;
@@ -47,19 +47,9 @@
         /// </summary>
         /// <param name="id">id.</param>
         /// <returns>bool.</returns>
-        public async Task<IActionResult> Scorm(int id)
+        public IActionResult Scorm(int id)
         {
-            var rv = await this.resourceService.GetItemByIdAsync(id);
-            if (rv != null)
-            {
-                this.ViewBag.FilePath = $"/ScormContent/{rv.ScormDetails.ContentFilePath}/{rv.ScormDetails.ScormManifest.ManifestUrl}";
-            }
-
-            this.ViewBag.ResourceReferenceId = id;
-            this.ViewBag.KeepUserSessionAliveInterval = Convert.ToInt32(this.settings.Value.KeepUserSessionAliveIntervalMins) * 60000;
-            this.ViewBag.UseTraceWindow = await this.userGroupService.UserHasPermissionAsync("Scorm_Trace_Window");
-
-            return this.View();
+            return this.Redirect($"/Resource/{id}");
         }
 
         /// <summary>

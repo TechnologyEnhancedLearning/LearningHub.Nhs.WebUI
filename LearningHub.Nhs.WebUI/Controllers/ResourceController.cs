@@ -119,7 +119,7 @@ namespace LearningHub.Nhs.WebUI.Controllers
             this.ViewBag.UnableToViewELearningResources = this.Settings.SupportUrls.UnableToViewELearningResources;
             this.ViewBag.MediaActivityPlayingEventIntervalSeconds = this.Settings.MediaActivityPlayingEventIntervalSeconds;
             this.ViewBag.KeepUserSessionAliveIntervalSeconds = Convert.ToInt32(this.Settings.KeepUserSessionAliveIntervalMins) * 60000;
-            this.ViewBag.UseTraceWindow = this.User.Identity.IsAuthenticated && await this.userGroupService.UserHasPermissionAsync("Scorm_Trace_Window");
+            this.ViewBag.UseTraceWindow = false;
             this.ViewBag.SupportUrl = this.Settings.SupportUrls.SupportForm;
             var displayAVResourceFlag = Task.Run(() => this.featureManager.IsEnabledAsync(FeatureFlags.DisplayAudioVideoResource)).Result;
             this.ViewBag.DisplayAVResourceFlag = displayAVResourceFlag;
@@ -145,6 +145,11 @@ namespace LearningHub.Nhs.WebUI.Controllers
             var catalogueAccessRequest = await this.catalogueService.GetLatestCatalogueAccessRequestAsync(resource.Catalogue.NodeId);
 
             ExternalContentDetailsViewModel externalContentDetails = null;
+            if (resource.ResourceTypeEnum == ResourceTypeEnum.Scorm)
+            {
+                this.ViewBag.UseTraceWindow = this.User.Identity.IsAuthenticated && await this.userGroupService.UserHasPermissionAsync("Scorm_Trace_Window");
+            }
+
             if (resource.ResourceTypeEnum == ResourceTypeEnum.Scorm
                 || resource.ResourceTypeEnum == ResourceTypeEnum.GenericFile
                 || resource.ResourceTypeEnum == ResourceTypeEnum.Html)

@@ -56,14 +56,18 @@
 
                     <!-- Scorm -->
                     <div v-if="hasScormAccess">
-                        <div class="nhsuk-card nhsuk-bg-light-blue">
+                        <div v-if="!isScormPlaying" class="nhsuk-card nhsuk-bg-light-blue">
                             <div class="nhsuk-card__content">
                                 <button class="nhsuk-button" @click="launchScorm()">
                                     Play elearning resource
                                 </button>
-                                <p>This resource will launch in a new window</p>
                             </div>
                         </div>
+                        <ScormPlayer v-else
+                                     :resource-reference-id="Number($route.params.resId)"
+                                     :content-url="scormLaunchUrl"
+                                     :keep-user-session-alive-interval-ms="keepUserSessionAliveIntervalSeconds"
+                                     @close="onScormClosed" />
                     </div>
                 </div>
             </div>
@@ -95,6 +99,7 @@
     import { commonlib } from '../common';
     import { activityRecorder } from '../activity';
     import CaseOrAssessmentResource from './CaseOrAssessmentResource.vue';
+    import ScormPlayer from './ScormPlayer.vue';
     import { assessmentResourceHelper } from './helpers/assessmentResourceHelper';
     import { AssessmentProgressModel } from '../models/mylearning/assessmentProgressModel';
     import { getQueryParam } from './helpers/getQueryParam';
@@ -108,6 +113,7 @@
     export default Vue.extend({
         components: {
             CaseOrAssessmentResource,
+            ScormPlayer,
         },
         props: {
             userAuthenticated: Boolean,
@@ -118,6 +124,7 @@
             return {
                 resourceItem: new ResourceItemModel(),
                 resourceLoaded: false,
+                isScormPlaying: false,
                 ResourceType: ResourceType,
                 ResourceAccessibility: ResourceAccessibility,
                 launchedResourceActivityId: 0,
@@ -170,6 +177,13 @@
             },
             isVideoReadyToShow(): boolean {
                 return true;// this.azureMediaServicesAuthToken;
+            },
+            scormLaunchUrl(): string {
+                const scormDetails: any = this.resourceItem && this.resourceItem.scormDetails;
+                if (scormDetails && scormDetails.contentFilePath && scormDetails.scormManifest && scormDetails.scormManifest.manifestUrl) {
+                    return `/ScormContent/${scormDetails.contentFilePath}/${scormDetails.scormManifest.manifestUrl}`;
+                }
+                return '';
             }
         },
         async created(): Promise<void> {
@@ -222,7 +236,7 @@
                     this.$set(this.scormContentDetailsModel, 'esrLinkType', response.esrLinkType);
                     this.$set(this.scormContentDetailsModel, 'contentFilePath', response.contentFilePath);
                     this.$set(this.scormContentDetailsModel, 'externalReference', response.externalReference);
-                    this.$set(this.scormContentDetailsModel, 'manifestUrl', response.manifestUrl);
+                    this.$set(this.scormContentDetailsModel, 'manifestUrl', response.manifestUrl || (response as any).defaultUrl);
                     this.$set(this.scormContentDetailsModel, 'hostedContentUrl', response.hostedContentUrl);
                     this.$set(this.scormContentDetailsModel, 'isOwnerOrEditor', response.isOwnerOrEditor);
                 });
@@ -720,27 +734,24 @@
                 return '{"protectionInfo": [{"type": "AES", "authenticationToken":"Bearer=' + token + '"}], "streamingFormats":["SMOOTH","DASH"]}';
             },
             async launchScorm() {
-                var targetWin;
-                var targetWinName = "lhContent" + this.resourceItem.resourceId;
-                var activeContent = await userData.getActiveContent();
+                const activeContent = await userData.getActiveContent();
 
                 if (activeContent.filter(ac => ac.resourceId === this.resourceItem.resourceId).length > 0) {
-                    targetWin = window.open("", targetWinName, "location=0,menubar=0,resizable=0,width=" + this.resourceItem.scormDetails.popupWidth + ",height=" + this.resourceItem.scormDetails.popupHeight);
-                    if (targetWin.location.href == "about:blank") {
-                        targetWin.close();
-                        alert('Error: This Scorm content is already active!\r\nIf you cannot find the active content window, then please clear this message, log out of the Hub and log back in to Play this session.')
-                    }
-                    else {
-                        targetWin.focus();
-                    }
+                    alert('Error: This Scorm content is already active!\r\nIf you cannot find the active content window, then please clear this message, log out of the Hub and log back in to Play this session.');
                 }
                 else if (activeContent.length > 0) {
                     alert('Error: You already have active Scorm content!\r\nIf you cannot find the active content window, then please clear this message, log out of the Learning Hub and log back in to Play this session.');
                 }
-                else {
-                    targetWin = window.open("/LearningSessions/Scorm/" + this.$route.params.resId, targetWinName, "location=0,menubar=0,resizable=0,width=" + this.resourceItem.scormDetails.popupWidth + ",height=" + this.resourceItem.scormDetails.popupHeight);
-                    targetWin.focus();
+                else if (!this.scormLaunchUrl) {
+                    alert('Unable to launch SCORM content.');
                 }
+                else {
+                    this.isScormPlaying = true;
+                }
+            },
+            async onScormClosed() {
+                this.isScormPlaying = false;
+                await this.checkUserCertificateAvailability();
             },
             async checkUserCertificateAvailability() {
                 if (this.initialCertificateStatus == null) {

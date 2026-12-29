@@ -1,4 +1,4 @@
-﻿namespace LearningHub.Nhs.WebUI.Controllers
+namespace LearningHub.Nhs.WebUI.Controllers
 {
     using System;
     using System.Linq;

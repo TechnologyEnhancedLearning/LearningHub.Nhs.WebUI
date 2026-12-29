@@ -1,4 +1,4 @@
-﻿namespace LearningHub.Nhs.WebUI.Services
+namespace LearningHub.Nhs.WebUI.Services
 {
     using System;
     using System.Collections.Generic;
@@ -79,10 +79,15 @@
 
             await Task.WhenAll(userGroupsTask, rolesTask);
 
+            if (userGroupsTask.Result == null || rolesTask.Result == null)
+            {
+                return false;
+            }
+
             var userRoles = userGroupsTask.Result.Select(t => t.RoleId).Distinct();
 
             return rolesTask.Result
-                        .Where(r => userRoles.Contains(r.RoleId))
+                        .Where(r => userRoles.Contains(r.RoleId) && r.Permissions != null)
                         .SelectMany(r => r.Permissions)
                         .Any(p => p == permissionCode);
         }

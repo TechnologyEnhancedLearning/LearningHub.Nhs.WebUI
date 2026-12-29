@@ -2,7 +2,7 @@
     <div ref="scormPlayerContainer"
          class="scorm-player-container"
          :class="{ 'scorm-player-container--fullscreen': isFullScreen }">
-        <div class="scorm-player-toolbar d-flex justify-content-between align-items-center mb-2">
+        <div class="scorm-player-toolbar d-flex justify-content-between align-items-center">
             <div class="scorm-player-toolbar__left">
                 <button type="button"
                         id="scorm-fullscreen-button"
@@ -240,6 +240,10 @@
         }
     }
 
+    .scorm-player-toolbar {
+        margin-bottom: 16px;
+    }
+
     .scorm-player-toolbar__left,
     .scorm-player-toolbar__right {
         display: flex;
@@ -264,14 +268,13 @@
         width: 100%;
         height: 75vh;
         min-height: 540px;
-        border: 1px solid $nhsuk-grey-light;
         background-color: $nhsuk-white;
 
         iframe {
             display: block;
             width: 100%;
             height: 100%;
-            border: none;
+            border: 0;
         }
     }
 </style>

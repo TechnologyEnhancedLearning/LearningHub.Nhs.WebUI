@@ -13,12 +13,6 @@
                 </button>
             </div>
             <div class="scorm-player-toolbar__right">
-                <a v-if="useTraceWindow"
-                   href="/LearningSessions/TraceWindow"
-                   class="scorm-trace-link"
-                   @click.prevent="launchTraceWindow">
-                    Launch Trace
-                </a>
                 <button type="button"
                         class="nhsuk-button nhsuk-button--small nhsuk-button--secondary mb-0"
                         title="Exit activity"
@@ -83,10 +77,6 @@
             keepUserSessionAliveIntervalMs: {
                 type: Number,
                 default: 0,
-            },
-            useTraceWindow: {
-                type: Boolean,
-                default: false,
             },
         },
         data() {
@@ -191,13 +181,6 @@
                 this.closeFallbackTimer = window.setTimeout(finishOnce, 500);
                 iframe.src = 'about:blank';
             },
-            launchTraceWindow() {
-                window.open(
-                    '/LearningSessions/TraceWindow',
-                    'scormDebugWindow',
-                    'resizable=no,status=no,location=no,toolbar=no,menubar=no,fullscreen=no,scrollbars=no,dependent=no,width=1024,height=768'
-                );
-            },
             async toggleFullScreen() {
                 if (isNotFullscreenMode()) {
                     const container = this.$refs.scormPlayerContainer as HTMLElement | undefined;
@@ -257,11 +240,6 @@
         vertical-align: middle;
         margin-right: 0.5em;
         fill: currentColor;
-    }
-
-    .scorm-trace-link {
-        font-size: 1.6rem;
-        white-space: nowrap;
     }
 
     .scorm-player-viewer {

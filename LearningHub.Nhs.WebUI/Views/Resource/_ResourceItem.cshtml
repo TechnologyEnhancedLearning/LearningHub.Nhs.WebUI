@@ -193,8 +193,7 @@
                             <div id="resourcecontainer">
                                 <router-view user-authenticated="@ViewBag.UserAuthenticated"
                                              :media-activity-playing-event-interval-seconds="@ViewBag.MediaActivityPlayingEventIntervalSeconds"
-                                             :keep-user-session-alive-interval-seconds="@ViewBag.KeepUserSessionAliveIntervalSeconds"
-                                             :use-trace-window="@((ViewBag.UseTraceWindow ?? false).ToString().ToLower())" />
+                                             :keep-user-session-alive-interval-seconds="@ViewBag.KeepUserSessionAliveIntervalSeconds" />
                             </div>
                         <div id="resourcePg"></div>
                     }

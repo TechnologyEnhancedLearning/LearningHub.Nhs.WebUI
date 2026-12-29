@@ -67,7 +67,6 @@
                                      :resource-reference-id="Number($route.params.resId)"
                                      :content-url="scormLaunchUrl"
                                      :keep-user-session-alive-interval-ms="keepUserSessionAliveIntervalSeconds"
-                                     :use-trace-window="useTraceWindow"
                                      @close="onScormClosed" />
                     </div>
                 </div>
@@ -120,7 +119,6 @@
             userAuthenticated: Boolean,
             mediaActivityPlayingEventIntervalSeconds: Number,
             keepUserSessionAliveIntervalSeconds: Number,
-            useTraceWindow: Boolean,
         },
         data(): any {
             return {
